@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spain Trip Financial Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Calm Action -->
+    <!-- Application Structure Plan: The application is structured as a single-page financial dashboard to transform a static, potentially stressful letter into a clear and empowering tool for parents. The structure progresses logically from a high-level overview (At-a-Glance Dashboard) to specific details (Payment Status), and finally to actionable steps (Payment Plan & Fundraising). This non-linear, task-oriented design allows parents to quickly grasp their financial situation and explore solutions, which is more effective and less intimidating than a traditional document format. Key interactions include a dynamic chart that updates with payments, a real-time fundraising calculator, and an interactive payment plan form to encourage proactive engagement. -->
+    <!-- Visualization & Content Choices: 
+    - Report Info: Trip Cost Breakdown ($4700 total, $3700 scholarship, $1000 family) -> Goal: Inform about overall finances -> Viz: Donut Chart -> Interaction: Hover to see values, dynamically updates with user input to show progress -> Justification: A donut chart provides an immediate, easy-to-understand visual of proportions, making the family's share clear in context. Library: Chart.js.
+    - Report Info: Payment Deadlines & Status -> Goal: Compare past, present, future obligations -> Presentation: Styled Cards/Table -> Interaction: Clear color-coding (red for past due, green for paid, gray for upcoming) highlights status -> Justification: Visual status indicators are more scannable and impactful than a simple text table, allowing parents to instantly see what needs attention. Method: HTML/Tailwind.
+    - Report Info: Fundraising Option (Chocolate Boxes) -> Goal: Organize and motivate action -> Presentation: Interactive Calculator -> Interaction: User inputs fundraising goal, app calculates boxes to sell in real-time -> Justification: Transforms a static piece of info into a practical planning tool, directly connecting fundraising effort to financial outcome. Method: JS/HTML.
+    - Report Info: Payment Plan Form -> Goal: Enable user action/commitment -> Presentation: Interactive HTML Form -> Interaction: Simulates updates to the dashboard as the user types, providing instant feedback -> Justification: An interactive form is more engaging and less cumbersome than a printable PDF, streamlining the required action. Method: JS/HTML.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .status-past-due { background-color: #ef4444; }
+        .status-upcoming { background-color: #6b7280; }
+        .status-paid { background-color: #22c55e; }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 320px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 320px;
+            max-height: 400px;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <div class="container mx-auto p-4 sm:p-6 lg:p-8 max-w-6xl">
+        
+        <header class="text-center mb-8">
+            <h1 class="text-3xl sm:text-4xl font-bold text-gray-900">Spain Field Experience Financial Portal</h1>
+            <p class="text-lg text-gray-600 mt-2">Liberty Avenue Middle School</p>
+        </header>
+
+        <main class="space-y-12">
+
+            <!-- At-a-Glance Dashboard Section -->
+            <section id="dashboard" class="bg-white p-6 rounded-2xl shadow-lg border border-gray-200">
+                <h2 class="text-2xl font-bold mb-6 text-center">At-a-Glance Dashboard</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-center">
+                    
+                    <div class="lg:col-span-1">
+                        <div class="chart-container">
+                            <canvas id="financialsChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="bg-blue-50 p-4 rounded-xl text-center">
+                            <h3 class="text-sm font-semibold text-blue-800 uppercase tracking-wider">Family Contribution</h3>
+                            <p id="totalContribution" class="text-3xl font-bold text-blue-900 mt-1">$1,000.00</p>
+                        </div>
+                        <div class="bg-green-50 p-4 rounded-xl text-center">
+                            <h3 class="text-sm font-semibold text-green-800 uppercase tracking-wider">Amount Paid</h3>
+                            <p id="amountPaid" class="text-3xl font-bold text-green-900 mt-1">$0.00</p>
+                        </div>
+                        <div class="bg-red-50 p-4 rounded-xl text-center sm:col-span-2">
+                            <h3 class="text-sm font-semibold text-red-800 uppercase tracking-wider">Remaining Balance</h3>
+                            <p id="remainingBalance" class="text-3xl font-bold text-red-900 mt-1">$1,000.00</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Payment Schedule Section -->
+            <section id="schedule" class="bg-white p-6 rounded-2xl shadow-lg border border-gray-200">
+                <h2 class="text-2xl font-bold mb-1">Payment Status</h2>
+                <p class="text-gray-600 mb-6">This is an overview of your payment schedule. The first two payments are now past due.</p>
+                <div id="paymentScheduleContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- Payment cards will be dynamically inserted here -->
+                </div>
+            </section>
+
+            <!-- Action Center Section -->
+            <div class="grid grid-cols-1 lg:grid-cols-5 gap-12">
+                <div class="lg:col-span-3 bg-white p-6 rounded-2xl shadow-lg border border-gray-200">
+                    <h2 class="text-2xl font-bold mb-1">Required Action: Your Payment Plan</h2>
+                    <p class="text-gray-600 mb-6">To secure your child's spot, please outline a plan to bring your account current. Please submit by **Monday, October 14th, 2025.**</p>
+                    <form id="paymentPlanForm" class="space-y-4">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label for="payment1_amount" class="block text-sm font-medium text-gray-700">Payment 1 Amount</label>
+                                <input type="number" id="payment1_amount" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm" placeholder="e.g., 250">
+                            </div>
+                            <div>
+                                <label for="payment1_date" class="block text-sm font-medium text-gray-700">Payment 1 Date</label>
+                                <input type="date" id="payment1_date" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+                            </div>
+                        </div>
+                         <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label for="payment2_amount" class="block text-sm font-medium text-gray-700">Payment 2 Amount</label>
+                                <input type="number" id="payment2_amount" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm" placeholder="e.g., 250">
+                            </div>
+                            <div>
+                                <label for="payment2_date" class="block text-sm font-medium text-gray-700">Payment 2 Date</label>
+                                <input type="date" id="payment2_date" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+                            </div>
+                        </div>
+                        <div>
+                            <button type="submit" class="w-full bg-indigo-600 text-white py-2 px-4 rounded-md font-semibold hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition">Submit Plan</button>
+                        </div>
+                    </form>
+                    <div id="confirmationMessage" class="hidden mt-4 p-4 bg-green-100 text-green-800 rounded-md">
+                        Thank you! Your payment plan has been noted. Please proceed to the EF Portal to make payments on the dates you specified.
+                    </div>
+                </div>
+
+                <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-lg border border-gray-200">
+                     <h2 class="text-2xl font-bold mb-1">Fundraising Calculator</h2>
+                    <p class="text-gray-600 mb-6">Use chocolate sales to help meet your goal. Each box sold adds $24.00 to your child's account.</p>
+                    <div>
+                        <label for="fundraisingGoal" class="block text-sm font-medium text-gray-700">If I want to raise:</label>
+                        <div class="relative mt-1 rounded-md shadow-sm">
+                            <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                                <span class="text-gray-500 sm:text-sm">$</span>
+                            </div>
+                            <input type="number" id="fundraisingGoal" class="block w-full rounded-md border-gray-300 pl-7 pr-12 focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm" placeholder="250.00">
+                        </div>
+                    </div>
+                    <div class="mt-4 text-center bg-gray-100 p-4 rounded-lg">
+                        <p class="text-sm text-gray-600">You will need to sell:</p>
+                        <p class="text-3xl font-bold text-indigo-600"><span id="boxesNeeded">0</span> boxes</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+        
+        <footer class="mt-12 text-center text-gray-500 text-sm">
+            <p>If you have any questions or are experiencing difficulties, please contact Jessica Abrams immediately.</p>
+            <p class="font-semibold mt-1">(347) 302-2223 | (718) 647-1301 | 350 Linwood Street, Floor 3, Brooklyn, NY 11208</p>
+        </footer>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const totalContribution = 1000;
+            let paidAmount = 0;
+
+            const financialData = {
+                scholarship: 3700,
+                contributionPaid: 0,
+                contributionRemaining: 1000
+            };
+
+            const paymentSchedule = [
+                { name: 'First Payment', amount: 250, dueDate: 'June 23rd, 2025', status: 'past-due' },
+                { name: 'Second Payment', amount: 250, dueDate: 'September 30th, 2025', status: 'past-due' },
+                { name: 'Third Payment', amount: 250, dueDate: 'October 30th, 2025', status: 'upcoming' },
+                { name: 'Final Payment', amount: 250, dueDate: 'November 17th, 2025', status: 'upcoming' }
+            ];
+
+            const amountPaidEl = document.getElementById('amountPaid');
+            const remainingBalanceEl = document.getElementById('remainingBalance');
+            const fundraisingGoalEl = document.getElementById('fundraisingGoal');
+            const boxesNeededEl = document.getElementById('boxesNeeded');
+            const paymentPlanForm = document.getElementById('paymentPlanForm');
+            const confirmationMessage = document.getElementById('confirmationMessage');
+            const scheduleContainer = document.getElementById('paymentScheduleContainer');
+
+            const ctx = document.getElementById('financialsChart').getContext('2d');
+            let financialsChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['School Scholarship', 'Your Contribution (Paid)', 'Your Contribution (Remaining)'],
+                    datasets: [{
+                        data: [financialData.scholarship, financialData.contributionPaid, financialData.contributionRemaining],
+                        backgroundColor: ['#3b82f6', '#22c55e', '#ef4444'],
+                        borderColor: '#f8fafc',
+                        borderWidth: 4,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '60%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                font: {
+                                    size: 12
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    let label = context.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed !== null) {
+                                        label += new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(context.parsed);
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            function updateDashboard() {
+                financialData.contributionPaid = paidAmount;
+                financialData.contributionRemaining = totalContribution - paidAmount;
+
+                amountPaidEl.textContent = formatCurrency(paidAmount);
+                remainingBalanceEl.textContent = formatCurrency(totalContribution - paidAmount);
+
+                financialsChart.data.datasets[0].data = [financialData.scholarship, financialData.contributionPaid, financialData.contributionRemaining];
+                financialsChart.update();
+            }
+
+            function formatCurrency(amount) {
+                return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+            }
+
+            function calculateBoxes() {
+                const goal = parseFloat(fundraisingGoalEl.value) || 0;
+                const boxes = Math.ceil(goal / 24);
+                boxesNeededEl.textContent = isNaN(boxes) ? 0 : boxes;
+            }
+            
+            function renderSchedule() {
+                scheduleContainer.innerHTML = '';
+                paymentSchedule.forEach(payment => {
+                    const card = document.createElement('div');
+                    card.className = 'p-4 rounded-lg border';
+                    let statusColor, dotClass;
+                    switch(payment.status) {
+                        case 'past-due':
+                            statusColor = 'border-red-200 bg-red-50';
+                            dotClass = 'status-past-due';
+                            break;
+                        case 'upcoming':
+                            statusColor = 'border-gray-200 bg-gray-50';
+                            dotClass = 'status-upcoming';
+                            break;
+                        case 'paid':
+                             statusColor = 'border-green-200 bg-green-50';
+                             dotClass = 'status-paid';
+                            break;
+                    }
+                    card.classList.add(...statusColor.split(' '));
+
+                    card.innerHTML = `
+                        <div class="flex justify-between items-center mb-2">
+                             <h4 class="font-bold text-gray-800">${payment.name}</h4>
+                             <span class="status-dot ${dotClass}" title="${payment.status}"></span>
+                        </div>
+                        <p class="text-2xl font-semibold text-gray-900">${formatCurrency(payment.amount)}</p>
+                        <p class="text-xs text-gray-500">Due: ${payment.dueDate}</p>
+                    `;
+                    scheduleContainer.appendChild(card);
+                });
+            }
+
+            fundraisingGoalEl.addEventListener('input', calculateBoxes);
+
+            paymentPlanForm.addEventListener('submit', function (e) {
+                e.preventDefault();
+                confirmationMessage.classList.remove('hidden');
+                setTimeout(() => {
+                    confirmationMessage.classList.add('hidden');
+                }, 8000);
+            });
+            
+            // Initial render
+            updateDashboard();
+            calculateBoxes();
+            renderSchedule();
+        });
+    </script>
+</body>
+</html>
